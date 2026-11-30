@@ -1,0 +1,285 @@
+
+:root {
+    --vapor-primary:   #1f7a8c;
+    --vapor-secondary: #6c757d;
+    --vapor-accent:    #17a2b8;
+    --vapor-dark:      #1a1a2e;
+    --vapor-card:      #ffffff;
+    --vapor-bg:        #f0f4f8;
+}
+
+/* ---- NAVBAR ---- */
+.navbar-brand {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.navbar-brand span {
+    color: var(--vapor-accent);
+}
+
+/* ---- HERO ---- */
+.hero-section {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    color: #fff;
+    padding: 90px 0 70px;
+    position: relative;
+    overflow: hidden;
+}
+
+.hero-section::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(23,162,184,0.2) 0%, transparent 60%);
+    pointer-events: none;
+}
+
+.hero-section h1 {
+    font-size: 2.8rem;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.hero-section .lead {
+    font-size: 1.15rem;
+    opacity: 0.85;
+}
+
+/* ---- ARTICLE CARDS ---- */
+.article-card {
+    border: none;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    border-radius: 12px;
+    overflow: hidden;
+    height: 100%;
+}
+
+.article-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+}
+
+.article-card img {
+    height: 200px;
+    object-fit: cover;
+    width: 100%;
+}
+
+.article-card .card-img-placeholder {
+    height: 200px;
+    background: linear-gradient(135deg, #1a1a2e, #0f3460);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255,255,255,0.4);
+    font-size: 3rem;
+}
+
+.article-card .badge-categoria {
+    font-size: 0.72rem;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.lock-overlay {
+    position: relative;
+}
+
+.lock-overlay::after {
+    content: '🔒 Contenido exclusivo para miembros';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    background: linear-gradient(to top, rgba(26,26,46,0.95), transparent);
+    color: #fff;
+    padding: 30px 15px 10px;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+/* ---- MEMBERSHIPS ---- */
+.plan-card {
+    border-radius: 16px;
+    overflow: hidden;
+    transition: transform 0.25s ease;
+}
+
+.plan-card:hover {
+    transform: translateY(-8px);
+}
+
+.plan-card .plan-header {
+    padding: 30px 25px 20px;
+    text-align: center;
+}
+
+.plan-card .plan-price {
+    font-size: 3rem;
+    font-weight: 800;
+}
+
+.plan-card .plan-price sup {
+    font-size: 1.3rem;
+    font-weight: 400;
+    vertical-align: top;
+    margin-top: 10px;
+}
+
+.plan-card .plan-price sub {
+    font-size: 1rem;
+    font-weight: 400;
+    opacity: 0.75;
+}
+
+.plan-card .list-unstyled li {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+}
+
+.plan-card .list-unstyled li:last-child {
+    border-bottom: none;
+}
+
+/* ---- SIDEBAR ---- */
+.sidebar-widget {
+    background: #fff;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    margin-bottom: 24px;
+}
+
+.sidebar-widget h5 {
+    font-weight: 700;
+    color: var(--vapor-dark);
+    padding-bottom: 10px;
+    border-bottom: 2px solid var(--vapor-accent);
+    margin-bottom: 15px;
+}
+
+/* ---- ARTICLE DETAIL ---- */
+.article-content {
+    font-size: 1.08rem;
+    line-height: 1.8;
+    color: #333;
+}
+
+.article-content img {
+    max-width: 100%;
+    border-radius: 8px;
+}
+
+/* ---- COMMENTS ---- */
+.comment-item {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px 20px;
+    margin-bottom: 12px;
+    border-left: 3px solid var(--vapor-accent);
+}
+
+/* ---- LOGIN / REGISTER FORMS ---- */
+.auth-card {
+    max-width: 480px;
+    margin: 60px auto;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.12);
+    border: none;
+}
+
+.auth-card .card-header {
+    border-radius: 16px 16px 0 0 !important;
+    padding: 25px 30px 20px;
+}
+
+/* ---- ADMIN DASHBOARD ---- */
+.admin-sidebar {
+    background: var(--vapor-dark);
+    min-height: 100vh;
+    padding-top: 20px;
+}
+
+.admin-sidebar .nav-link {
+    color: rgba(255,255,255,0.75);
+    padding: 10px 20px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    transition: all 0.2s;
+}
+
+.admin-sidebar .nav-link:hover,
+.admin-sidebar .nav-link.active {
+    background: var(--vapor-accent);
+    color: #fff;
+}
+
+.admin-sidebar .nav-link i {
+    width: 20px;
+    text-align: center;
+    margin-right: 8px;
+}
+
+.stat-card {
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 2px 15px rgba(0,0,0,0.08);
+}
+
+/* ---- FOOTER ---- */
+footer {
+    background: var(--vapor-dark);
+    color: rgba(255,255,255,0.7);
+    padding: 40px 0 20px;
+}
+
+footer h5 {
+    color: #fff;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+footer a {
+    color: rgba(255,255,255,0.6);
+    text-decoration: none;
+    transition: color 0.2s;
+}
+
+footer a:hover {
+    color: var(--vapor-accent);
+}
+
+footer .footer-brand {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+footer .footer-brand span {
+    color: var(--vapor-accent);
+}
+
+/* ---- ALERTAS DE ERROR/ÉXITO ---- */
+.alert-flash {
+    position: fixed;
+    top: 80px;
+    right: 20px;
+    z-index: 9999;
+    min-width: 300px;
+    animation: slideIn 0.3s ease;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to   { transform: translateX(0);    opacity: 1; }
+}
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 768px) {
+    .hero-section h1 { font-size: 2rem; }
+    .plan-card .plan-price { font-size: 2.2rem; }
+}
