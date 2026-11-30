@@ -189,7 +189,7 @@ switch ($page) {
 
         // Stats
         $total_arts = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM publicaciones"))[0];
-        $total_miem = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM usuarios WHERE suscripcion != 'ninguna'"))[0];
+        $total_miem = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM suscripciones"))[0];
         ?>
 
         <!-- HERO -->
