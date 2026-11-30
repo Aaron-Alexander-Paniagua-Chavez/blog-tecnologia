@@ -173,12 +173,10 @@ switch ($page) {
 
         // Artículos
         $where = "WHERE 1=1";
-        if ($cat_id > 0) $where .= " AND p.categoria_id = '$cat_id'";
 
-        $pubs_q = "SELECT p.*, c.nombre AS categoria, u.nombre AS autor 
+        $pubs_q = "SELECT p.id_publicacion AS id, p.*, p.categoria AS categoria, u.nom_usr AS autor, 'todos' AS visible_para 
                    FROM publicaciones p 
-                   JOIN categorias c ON c.id = p.categoria_id 
-                   JOIN usuarios u ON u.id = p.autor_id 
+                   LEFT JOIN usuario u ON u.id_usr = p.id_autor 
                    $where
                    ORDER BY p.fecha_publicacion DESC 
                    LIMIT 12";
@@ -383,11 +381,10 @@ switch ($page) {
         $id = (int)($_GET['id'] ?? 0);
         if ($id < 1) { header('location: index.php'); exit; }
 
-        $art_q = "SELECT p.*, c.nombre AS categoria, u.nombre AS autor 
+        $art_q = "SELECT p.id_publicacion AS id, p.*, p.categoria AS categoria, u.nom_usr AS autor, 'todos' AS visible_para 
                   FROM publicaciones p 
-                  JOIN categorias c ON c.id = p.categoria_id 
-                  JOIN usuarios u ON u.id = p.autor_id 
-                  WHERE p.id = '$id' LIMIT 1";
+                  LEFT JOIN usuario u ON u.id_usr = p.id_autor 
+                  WHERE p.id_publicacion = '$id' LIMIT 1";
         $art_r = mysqli_query($conn, $art_q);
         if (mysqli_num_rows($art_r) === 0) { header('location: index.php'); exit; }
         $art = mysqli_fetch_assoc($art_r);
