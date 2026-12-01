@@ -16,16 +16,19 @@ $cat_fil  = (int)($_GET['categoria'] ?? 0);
 $where = "WHERE 1=1";
 if (!empty($buscar)) {
     $b = mysqli_real_escape_string($conn, $buscar);
-    $where .= " AND (p.titulo LIKE '%$b%' OR p.contenido LIKE '%$b%')";
+    $where .= " AND (b.titulo LIKE '%$b%' OR b.`desc` LIKE '%$b%')";
 }
-if ($cat_fil > 0) $where .= " AND p.categoria_id = '$cat_fil'";
+if ($cat_fil > 0) {
+    $where .= " AND b.tags = (SELECT nombre FROM categorias WHERE id = '$cat_fil' LIMIT 1)";
+}
 
-$pubs = mysqli_query($conn, "SELECT p.*, c.nombre AS categoria, u.nombre AS autor 
-    FROM publicaciones p 
-    JOIN categorias c ON c.id = p.categoria_id 
-    JOIN usuarios u ON u.id = p.autor_id 
+$pubs = mysqli_query($conn, "SELECT b.id_blog AS id, b.titulo, b.`desc` AS contenido, b.img AS imagen,
+        COALESCE(NULLIF(b.tags, ''), 'General') AS categoria, b.visible_para,
+        b.fecha_publicacion, COALESCE(u.nom_usr, 'Administrador') AS autor
+    FROM blog b
+    LEFT JOIN usuario u ON u.id_usr = b.id_autor
     $where
-    ORDER BY p.creado_en DESC");
+    ORDER BY b.fecha_publicacion DESC");
 
 $cats = mysqli_query($conn, "SELECT * FROM categorias ORDER BY nombre");
 $active_page = 'publicaciones';

@@ -7,9 +7,9 @@ include '../php/auth.php';
 define('BASE_URL', '../');
 requireAdmin();
 
-$subs = mysqli_query($conn, "SELECT s.*, u.nombre, u.correo, u.usuario, p.nombre AS plan, p.nivel
+$subs = mysqli_query($conn, "SELECT s.*, u.nom_usr AS nombre, u.mail AS correo, p.nombre AS plan, p.nivel
     FROM suscripciones s
-    JOIN usuarios u ON u.id = s.usuario_id
+    JOIN usuario u ON u.id_usr = s.usuario_id
     JOIN planes p ON p.id = s.plan_id
     ORDER BY s.fecha_inicio DESC");
 

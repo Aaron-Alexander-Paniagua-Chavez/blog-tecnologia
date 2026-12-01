@@ -9,8 +9,10 @@ requireAdmin();
 $id = (int)($_GET['id'] ?? 0);
 if ($id < 1) { header('location: publicaciones.php'); exit; }
 
-$pub_q = mysqli_query($conn, "SELECT * FROM publicaciones WHERE id = '$id' LIMIT 1");
-if (mysqli_num_rows($pub_q) === 0) { header('location: publicaciones.php'); exit; }
+$pub_q = mysqli_query($conn, "SELECT b.id_blog AS id, b.titulo, b.`desc` AS contenido, b.img AS imagen,
+        COALESCE(NULLIF(b.tags, ''), 'General') AS categoria, b.visible_para, b.fecha_publicacion
+    FROM blog b WHERE b.id_blog = '$id' LIMIT 1");
+if (!$pub_q || mysqli_num_rows($pub_q) === 0) { header('location: publicaciones.php'); exit; }
 $pub = mysqli_fetch_assoc($pub_q);
 
 $categorias = mysqli_query($conn, "SELECT * FROM categorias ORDER BY nombre");
@@ -26,16 +28,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($titulo) || empty($contenido) || $cat_id < 1) {
         $error = 'Por favor completa todos los campos requeridos.';
     } else {
+        $cat_q = mysqli_query($conn, "SELECT nombre FROM categorias WHERE id = '$cat_id' LIMIT 1");
+        $categoria = ($cat_q && mysqli_num_rows($cat_q) > 0) ? mysqli_fetch_assoc($cat_q)['nombre'] : '';
+        if ($categoria === '') {
+            $error = 'La categoría seleccionada no existe.';
+        }
+
         $imagen = $pub['imagen'];
 
-        if (!empty($_FILES['imagen']['name'])) {
+        if (empty($error) && !empty($_FILES['imagen']['name'])) {
             $ext_ok = ['jpg','jpeg','png','gif','webp'];
             $ext = strtolower(pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION));
             if (!in_array($ext, $ext_ok)) {
                 $error = 'Solo se permiten imágenes JPG, PNG, GIF o WEBP.';
             } else {
-                // Eliminar imagen anterior
-                if ($pub['imagen'] && file_exists('../uploads/' . $pub['imagen'])) {
+                // Eliminar imagen anterior solo si está en la carpeta de la web
+                if ($pub['imagen'] && !str_starts_with($pub['imagen'], '/uploads/')
+                    && file_exists('../uploads/' . $pub['imagen'])) {
                     unlink('../uploads/' . $pub['imagen']);
                 }
                 $nombre_img = uniqid('img_') . '.' . $ext;
@@ -47,13 +56,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($error)) {
             $t = mysqli_real_escape_string($conn, $titulo);
             $c = mysqli_real_escape_string($conn, $contenido);
+            $cat_safe = mysqli_real_escape_string($conn, $categoria);
             $a = in_array($acceso, ['todos','basica','premium']) ? $acceso : 'todos';
             $img_val = $imagen ? "'$imagen'" : "NULL";
 
-            mysqli_query($conn, "UPDATE publicaciones SET 
-                titulo='$t', contenido='$c', imagen=$img_val, 
-                categoria_id='$cat_id', fecha_publicacion='$fecha', visible_para='$a'
-                WHERE id='$id'");
+            mysqli_query($conn, "UPDATE blog SET
+                titulo='$t', `desc`='$c', img=$img_val,
+                tags='$cat_safe', fecha_publicacion='$fecha', visible_para='$a'
+                WHERE id_blog='$id'");
 
             header('location: publicaciones.php?exito=pub_editada');
             exit;
@@ -112,10 +122,11 @@ $active_page = 'publicaciones';
                     <div class="card border-0 shadow-sm mb-4">
                         <div class="card-body p-4">
                             <h6 class="fw-bold mb-3"><i class="fas fa-image me-2 text-info"></i>Imagen</h6>
-                            <?php if ($pub['imagen'] && file_exists('../uploads/' . $pub['imagen'])): ?>
+                            <?php if (!empty($pub['imagen'])): ?>
                                 <div class="mb-3">
-                                    <img src="../uploads/<?= htmlspecialchars($pub['imagen']) ?>" 
-                                         alt="Imagen actual" class="img-thumbnail" style="max-height:150px;">
+                                    <img src="<?= htmlspecialchars(urlImagen($pub['imagen'], '../uploads/')) ?>"
+                                         alt="Imagen actual" class="img-thumbnail" style="max-height:150px;"
+                                         onerror="this.style.display='none'">
                                     <small class="text-muted d-block mt-1">Imagen actual</small>
                                 </div>
                             <?php endif; ?>
@@ -137,7 +148,9 @@ $active_page = 'publicaciones';
                                 <?php
                                 mysqli_data_seek($categorias, 0);
                                 while ($cat = mysqli_fetch_assoc($categorias)):
-                                    $sel = ($cat['id'] == ($_POST['categoria_id'] ?? $pub['categoria_id'])) ? 'selected' : '';
+                                    $sel = ((int)($_POST['categoria_id'] ?? 0) === (int)$cat['id'])
+                                        || (empty($_POST['categoria_id']) && $cat['nombre'] === $pub['categoria'])
+                                        ? 'selected' : '';
                                 ?>
                                     <option value="<?= $cat['id'] ?>" <?= $sel ?>><?= htmlspecialchars($cat['nombre']) ?></option>
                                 <?php endwhile; ?>
@@ -146,7 +159,7 @@ $active_page = 'publicaciones';
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Fecha de publicación *</label>
                             <input type="date" name="fecha_publicacion" class="form-control"
-                                   value="<?= $_POST['fecha_publicacion'] ?? $pub['fecha_publicacion'] ?>" required>
+                                   value="<?= $_POST['fecha_publicacion'] ?? date('Y-m-d', strtotime($pub['fecha_publicacion'])) ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Visible para</label>

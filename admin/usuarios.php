@@ -6,7 +6,13 @@ include '../php/auth.php';
 define('BASE_URL', '../');
 requireAdmin();
 
-$usuarios = mysqli_query($conn, "SELECT * FROM usuarios ORDER BY fecha_registro DESC");
+$usuarios = mysqli_query($conn, "SELECT u.id_usr AS id, u.nom_usr AS nombre, u.mail AS correo,
+        u.tip_usu,
+        COALESCE((SELECT pl.nivel FROM suscripciones s
+                  JOIN planes pl ON pl.id = s.plan_id
+                  WHERE s.usuario_id = u.id_usr AND s.estado = 'completado'
+                  ORDER BY s.fecha_inicio DESC LIMIT 1), 'ninguna') AS suscripcion
+    FROM usuario u ORDER BY u.id_usr DESC");
 $active_page = 'usuarios';
 ?>
 <!DOCTYPE html>
@@ -45,10 +51,8 @@ $active_page = 'usuarios';
                                 <th>#</th>
                                 <th>Nombre</th>
                                 <th>Correo</th>
-                                <th>Usuario</th>
                                 <th>Rol</th>
                                 <th>Suscripción</th>
-                                <th>Registro</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -57,10 +61,9 @@ $active_page = 'usuarios';
                                 <td class="text-muted small"><?= $n++ ?></td>
                                 <td class="fw-semibold"><?= htmlspecialchars($u['nombre']) ?></td>
                                 <td><small><?= htmlspecialchars($u['correo']) ?></small></td>
-                                <td><code>@<?= htmlspecialchars($u['usuario']) ?></code></td>
                                 <td>
-                                    <span class="badge <?= $u['rol']==='admin'?'bg-danger':'bg-secondary' ?>">
-                                        <?= ucfirst($u['rol']) ?>
+                                    <span class="badge <?= (int)$u['tip_usu'] === 1 ? 'bg-danger' : 'bg-secondary' ?>">
+                                        <?= (int)$u['tip_usu'] === 1 ? 'Administrador' : 'Usuario' ?>
                                     </span>
                                 </td>
                                 <td>
@@ -70,7 +73,6 @@ $active_page = 'usuarios';
                                         <?= $sb==='ninguna'?'Sin membresía':ucfirst($sb) ?>
                                     </span>
                                 </td>
-                                <td><small><?= date('d/m/Y', strtotime($u['fecha_registro'])) ?></small></td>
                             </tr>
                         <?php endwhile; ?>
                         </tbody>

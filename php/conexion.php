@@ -16,4 +16,19 @@ if (!$conn) {
 }
 
 mysqli_set_charset($conn, 'utf8mb4');
+
+// Devuelve la URL correcta de una imagen, venga de la web o del backend móvil.
+function urlImagen(?string $imagen, string $carpeta = 'uploads/'): string
+{
+    if (empty($imagen)) {
+        return '';
+    }
+    if (preg_match('#^https?://#i', $imagen)) {
+        return $imagen;
+    }
+    if (str_starts_with($imagen, '/uploads/')) {
+        return 'http://127.0.0.1:8000' . $imagen;
+    }
+    return $carpeta . ltrim($imagen, '/');
+}
 ?>

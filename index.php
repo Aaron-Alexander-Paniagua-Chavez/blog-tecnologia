@@ -174,13 +174,23 @@ switch ($page) {
         $cat_id = (int)($_GET['categoria'] ?? 0);
 
         // Artículos
-        $where = "WHERE 1=1";
+        $where = "WHERE b.estado = 'publicada'";
 
-        $pubs_q = "SELECT p.id_publicacion AS id, p.*, p.categoria AS categoria, u.nom_usr AS autor, 'todos' AS visible_para 
-                   FROM publicaciones p 
-                   LEFT JOIN usuario u ON u.id_usr = p.id_autor 
+        if ($cat_id > 0) {
+            $cat_q = mysqli_query($conn, "SELECT nombre FROM categorias WHERE id = $cat_id LIMIT 1");
+            if ($cat_q && mysqli_num_rows($cat_q) > 0) {
+                $cat_nombre = mysqli_real_escape_string($conn, mysqli_fetch_assoc($cat_q)['nombre']);
+                $where .= " AND b.tags = '$cat_nombre'";
+            }
+        }
+
+        $pubs_q = "SELECT b.id_blog AS id, b.titulo, b.`desc` AS contenido, b.img AS imagen,
+                          b.tags AS categoria, b.visible_para, b.fecha_publicacion, b.id_autor,
+                          COALESCE(u.nom_usr, 'Administrador') AS autor
+                   FROM blog b
+                   LEFT JOIN usuario u ON u.id_usr = b.id_autor
                    $where
-                   ORDER BY p.fecha_publicacion DESC 
+                   ORDER BY b.fecha_publicacion DESC
                    LIMIT 12";
         $pubs = mysqli_query($conn, $pubs_q);
 
@@ -188,7 +198,7 @@ switch ($page) {
         $cats_q = mysqli_query($conn, "SELECT * FROM categorias ORDER BY nombre");
 
         // Stats
-        $total_arts = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM publicaciones"))[0];
+        $total_arts = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM blog WHERE estado = 'publicada'"))[0];
         $total_miem = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM suscripciones"))[0];
         ?>
 
@@ -260,8 +270,10 @@ switch ($page) {
                                 ?>
                                     <div class="col-md-6">
                                         <div class="card article-card h-100">
-                                            <?php if ($pub['imagen'] && file_exists('uploads/' . $pub['imagen'])): ?>
-                                                <img src="uploads/<?= htmlspecialchars($pub['imagen']) ?>" alt="<?= htmlspecialchars($pub['titulo']) ?>">
+                                            <?php if (!empty($pub['imagen'])): ?>
+                                                <img src="<?= htmlspecialchars(urlImagen($pub['imagen'])) ?>"
+                                                     alt="<?= htmlspecialchars($pub['titulo']) ?>"
+                                                     onerror="this.style.display='none'">
                                             <?php else: ?>
                                                 <div class="card-img-placeholder">
                                                     <i class="fas fa-microchip"></i>
@@ -346,9 +358,11 @@ switch ($page) {
                         <div class="sidebar-widget">
                             <h5><i class="fas fa-clock me-2 text-info"></i>Recientes</h5>
                             <?php
-                            $recientes = mysqli_query($conn, "SELECT p.id, p.titulo, p.fecha_publicacion, c.nombre AS cat 
-                                FROM publicaciones p JOIN categorias c ON c.id=p.categoria_id
-                                ORDER BY p.fecha_publicacion DESC LIMIT 5");
+                            $recientes = mysqli_query($conn, "SELECT b.id_blog AS id, b.titulo, b.fecha_publicacion,
+                                    COALESCE(NULLIF(b.tags, ''), 'General') AS cat
+                                FROM blog b
+                                WHERE b.estado = 'publicada'
+                                ORDER BY b.fecha_publicacion DESC LIMIT 5");
                             if (mysqli_num_rows($recientes) === 0): ?>
                                 <p class="text-muted small">No hay artículos aún.</p>
                             <?php else:
@@ -383,12 +397,16 @@ switch ($page) {
         $id = (int)($_GET['id'] ?? 0);
         if ($id < 1) { header('location: index.php'); exit; }
 
-        $art_q = "SELECT p.id_publicacion AS id, p.*, p.categoria AS categoria, u.nom_usr AS autor, 'todos' AS visible_para 
-                  FROM publicaciones p 
-                  LEFT JOIN usuario u ON u.id_usr = p.id_autor 
-                  WHERE p.id_publicacion = '$id' LIMIT 1";
+        $art_q = "SELECT b.id_blog AS id, b.titulo, b.`desc` AS contenido, b.img AS imagen,
+                         COALESCE(NULLIF(b.tags, ''), 'General') AS categoria,
+                         b.visible_para, b.fecha_publicacion,
+                         COALESCE(u.nom_usr, 'Administrador') AS autor,
+                         (SELECT c.id FROM categorias c WHERE c.nombre = b.tags LIMIT 1) AS categoria_id
+                  FROM blog b
+                  LEFT JOIN usuario u ON u.id_usr = b.id_autor
+                  WHERE b.id_blog = '$id' LIMIT 1";
         $art_r = mysqli_query($conn, $art_q);
-        if (mysqli_num_rows($art_r) === 0) { header('location: index.php'); exit; }
+        if (!$art_r || mysqli_num_rows($art_r) === 0) { header('location: index.php'); exit; }
         $art = mysqli_fetch_assoc($art_r);
 
         // Verificar acceso
@@ -401,18 +419,23 @@ switch ($page) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isLoggedIn()) {
             $com = trim($_POST['comentario'] ?? '');
             if (!empty($com)) {
-                $com_safe = mysqli_real_escape_string($conn, $com);
                 $uid = (int)$_SESSION['usuario_id'];
-                mysqli_query($conn, "INSERT INTO comentarios (publicacion_id, usuario_id, comentario) VALUES ('$id', '$uid', '$com_safe')");
+                $stmt_com = $conn->prepare("INSERT INTO comentarios (comentario, usr_id, blog_id, estatus) VALUES (?, ?, ?, 1)");
+                if ($stmt_com) {
+                    $stmt_com->bind_param("sii", $com, $uid, $id);
+                    $stmt_com->execute();
+                    $stmt_com->close();
+                }
                 header("location: index.php?page=articulo&id=$id#comentarios");
                 exit;
             }
         }
 
         // Cargar comentarios
-        $coms_q = mysqli_query($conn, "SELECT co.*, u.nombre FROM comentarios co 
-            JOIN usuarios u ON u.id = co.usuario_id 
-            WHERE co.publicacion_id = '$id' ORDER BY co.creado_en DESC");
+        $coms_q = mysqli_query($conn, "SELECT c.*, u.nom_usr AS nombre FROM comentarios c
+            JOIN usuario u ON u.id_usr = c.usr_id
+            WHERE c.blog_id = '$id' AND c.estatus = 1
+            ORDER BY c.fecha DESC");
         ?>
         <div class="container py-5">
             <div class="row g-4">
@@ -421,7 +444,13 @@ switch ($page) {
                     <nav aria-label="breadcrumb" class="mb-3">
                         <ol class="breadcrumb">
                             <li class="breadcrumb-item"><a href="index.php">Inicio</a></li>
-                            <li class="breadcrumb-item"><a href="index.php?categoria=<?= $art['categoria_id'] ?>"><?= htmlspecialchars($art['categoria']) ?></a></li>
+                            <li class="breadcrumb-item">
+                                <?php if (!empty($art['categoria_id'])): ?>
+                                    <a href="index.php?categoria=<?= (int)$art['categoria_id'] ?>"><?= htmlspecialchars($art['categoria']) ?></a>
+                                <?php else: ?>
+                                    <a href="index.php"><?= htmlspecialchars($art['categoria']) ?></a>
+                                <?php endif; ?>
+                            </li>
                             <li class="breadcrumb-item active"><?= htmlspecialchars(substr($art['titulo'],0,40)) ?>…</li>
                         </ol>
                     </nav>
@@ -441,10 +470,11 @@ switch ($page) {
                             <span><i class="fas fa-calendar me-1"></i><?= date('d \d\e F, Y', strtotime($art['fecha_publicacion'])) ?></span>
                         </div>
 
-                        <?php if ($art['imagen'] && file_exists('uploads/' . $art['imagen'])): ?>
-                            <img src="uploads/<?= htmlspecialchars($art['imagen']) ?>" 
+                        <?php if (!empty($art['imagen'])): ?>
+                            <img src="<?= htmlspecialchars(urlImagen($art['imagen'])) ?>"
                                  alt="<?= htmlspecialchars($art['titulo']) ?>"
-                                 class="img-fluid rounded-3 mb-4 w-100" style="max-height:400px;object-fit:cover">
+                                 class="img-fluid rounded-3 mb-4 w-100" style="max-height:400px;object-fit:cover"
+                                 onerror="this.style.display='none'">
                         <?php endif; ?>
 
                         <div class="article-content">
@@ -484,7 +514,7 @@ switch ($page) {
                                 <div class="comment-item">
                                     <div class="d-flex justify-content-between mb-1">
                                         <strong><i class="fas fa-user-circle me-1 text-info"></i><?= htmlspecialchars($com['nombre']) ?></strong>
-                                        <small class="text-muted"><?= date('d/m/Y H:i', strtotime($com['creado_en'])) ?></small>
+                                        <small class="text-muted"><?= date('d/m/Y H:i', strtotime($com['fecha'])) ?></small>
                                     </div>
                                     <p class="mb-0"><?= nl2br(htmlspecialchars($com['comentario'])) ?></p>
                                 </div>
@@ -498,8 +528,9 @@ switch ($page) {
                     <div class="sidebar-widget">
                         <h5><i class="fas fa-tags me-2 text-info"></i>Categorías</h5>
                         <?php
-                        $cats_art = mysqli_query($conn, "SELECT c.*, COUNT(p.id) AS total 
-                            FROM categorias c LEFT JOIN publicaciones p ON p.categoria_id = c.id 
+                        $cats_art = mysqli_query($conn, "SELECT c.*, COUNT(b.id_blog) AS total
+                            FROM categorias c
+                            LEFT JOIN blog b ON b.tags = c.nombre AND b.estado = 'publicada'
                             GROUP BY c.id ORDER BY total DESC");
                         while ($cat_a = mysqli_fetch_assoc($cats_art)): ?>
                             <div class="d-flex justify-content-between align-items-center mb-2">
@@ -803,7 +834,12 @@ switch ($page) {
     // ========================================================
         requireLogin();
         $uid = (int)$_SESSION['usuario_id'];
-        $user_q = mysqli_query($conn, "SELECT * FROM usuarios WHERE id = '$uid' LIMIT 1");
+        $user_q = mysqli_query($conn, "SELECT u.id_usr AS id, u.nom_usr AS nombre, u.mail AS correo,
+                COALESCE((SELECT pl.nivel FROM suscripciones s
+                          JOIN planes pl ON pl.id = s.plan_id
+                          WHERE s.usuario_id = u.id_usr AND s.estado = 'completado'
+                          ORDER BY s.fecha_inicio DESC LIMIT 1), 'ninguna') AS suscripcion
+            FROM usuario u WHERE u.id_usr = '$uid' LIMIT 1");
         $user = mysqli_fetch_assoc($user_q);
 
         $subs_q = mysqli_query($conn, "SELECT s.*, p.nombre AS plan 
@@ -821,17 +857,11 @@ switch ($page) {
                             </div>
                         </div>
                         <h4 class="fw-bold"><?= htmlspecialchars($user['nombre']) ?></h4>
-                        <p class="text-muted">@<?= htmlspecialchars($user['usuario']) ?></p>
                         <p class="text-muted small"><?= htmlspecialchars($user['correo']) ?></p>
                         <span class="badge <?= $user['suscripcion']==='premium' ? 'bg-warning text-dark' : ($user['suscripcion']==='basica' ? 'bg-info' : 'bg-secondary') ?> fs-6 px-3 py-2">
                             <i class="fas fa-crown me-1"></i>
                             <?= $user['suscripcion'] === 'ninguna' ? 'Sin membresía' : ucfirst($user['suscripcion']) ?>
                         </span>
-                        <div class="mt-3">
-                            <small class="text-muted">
-                                Miembro desde: <?= date('d/m/Y', strtotime($user['fecha_registro'])) ?>
-                            </small>
-                        </div>
                         <?php if ($user['suscripcion'] === 'ninguna'): ?>
                             <a href="index.php?page=membresias" class="btn btn-warning mt-3 w-100">
                                 <i class="fas fa-crown me-2"></i>Obtener membresía

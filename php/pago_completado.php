@@ -27,8 +27,8 @@ $fecha_fin = date('Y-m-d H:i:s', strtotime('+' . $plan['duracion_dias'] . ' days
 $monto     = $plan['precio'];
 $nivel     = $plan['nivel'];
 
-mysqli_query($conn, "INSERT INTO suscripciones (usuario_id, plan_id, orden_paypal, monto, estado, fecha_fin)
-    VALUES ('$usuario_id', '$plan_id', '$order_id', '$monto', 'activa', '$fecha_fin')");
+mysqli_query($conn, "INSERT INTO suscripciones (usuario_id, plan_id, orden_paypal, monto, estado, fecha_inicio, fecha_fin)
+    VALUES ('$usuario_id', '$plan_id', '$order_id', '$monto', 'completado', NOW(), '$fecha_fin')");
 
 $_SESSION['suscripcion'] = $nivel;
 

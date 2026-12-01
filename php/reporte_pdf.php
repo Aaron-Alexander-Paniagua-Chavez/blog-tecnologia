@@ -48,9 +48,9 @@ $pdf->AliasNbPages();
 $pdf->AddPage();
 $pdf->SetFont('Arial', '', 9);
 
-$query = "SELECT s.id, u.nombre, u.correo, p.nombre AS plan, s.monto, s.estado, s.fecha_inicio
+$query = "SELECT s.id, u.nom_usr AS nombre, u.mail AS correo, p.nombre AS plan, s.monto, s.estado, s.fecha_inicio
           FROM suscripciones s
-          JOIN usuarios u ON u.id = s.usuario_id
+          JOIN usuario u ON u.id_usr = s.usuario_id
           JOIN planes p ON p.id = s.plan_id
           ORDER BY s.fecha_inicio DESC";
 

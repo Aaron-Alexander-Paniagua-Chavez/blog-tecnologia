@@ -32,6 +32,11 @@
             </a>
         </li>
         <li class="nav-item">
+            <a href="comentarios.php" class="nav-link <?= ($active_page ?? '') === 'comentarios' ? 'active' : '' ?>">
+                <i class="fas fa-comments"></i> Comentarios
+            </a>
+        </li>
+        <li class="nav-item">
             <a href="nueva_publicacion.php" class="nav-link <?= ($active_page ?? '') === 'nueva_publicacion' ? 'active' : '' ?>">
                 <i class="fas fa-plus-circle"></i> Nueva publicación
             </a>

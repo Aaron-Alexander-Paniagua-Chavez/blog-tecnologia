@@ -23,9 +23,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($titulo) || empty($contenido) || $cat_id < 1) {
         $error = 'Por favor completa todos los campos requeridos.';
     } else {
+        $cat_q = mysqli_query($conn, "SELECT nombre FROM categorias WHERE id = '$cat_id' LIMIT 1");
+        $categoria = ($cat_q && mysqli_num_rows($cat_q) > 0) ? mysqli_fetch_assoc($cat_q)['nombre'] : '';
+        if ($categoria === '') {
+            $error = 'La categoría seleccionada no existe.';
+        }
+
         // Manejar imagen
         $imagen = null;
-        if (!empty($_FILES['imagen']['name'])) {
+        if (empty($error) && !empty($_FILES['imagen']['name'])) {
             $ext_permitidas = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
             $ext = strtolower(pathinfo($_FILES['imagen']['name'], PATHINFO_EXTENSION));
             if (!in_array($ext, $ext_permitidas)) {
@@ -42,11 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($error)) {
             $titulo_safe    = mysqli_real_escape_string($conn, $titulo);
             $contenido_safe = mysqli_real_escape_string($conn, $contenido);
+            $categoria_safe = mysqli_real_escape_string($conn, $categoria);
             $acceso_safe    = in_array($acceso, ['todos','basica','premium']) ? $acceso : 'todos';
             $imagen_val     = $imagen ? "'$imagen'" : "NULL";
 
-            $q = "INSERT INTO publicaciones (titulo, contenido, imagen, categoria_id, autor_id, fecha_publicacion, visible_para)
-                  VALUES ('$titulo_safe', '$contenido_safe', $imagen_val, '$cat_id', '$autor_id', '$fecha', '$acceso_safe')";
+            $q = "INSERT INTO blog (titulo, `desc`, img, tags, estado, id_autor, fecha_publicacion, visible_para)
+                  VALUES ('$titulo_safe', '$contenido_safe', $imagen_val, '$categoria_safe', 'publicada', '$autor_id', '$fecha', '$acceso_safe')";
 
             if (mysqli_query($conn, $q)) {
                 header('location: publicaciones.php?exito=pub_creada');

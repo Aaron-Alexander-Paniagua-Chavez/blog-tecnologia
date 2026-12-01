@@ -2,10 +2,7 @@
 include 'conexion.php';
 
 // Obtener IDs
-$admin = mysqli_fetch_assoc(mysqli_query($conn, "SELECT id FROM usuarios WHERE rol='admin' LIMIT 1"));
-$cats = [];
-$r = mysqli_query($conn, 'SELECT id, nombre FROM categorias');
-while($c = mysqli_fetch_assoc($r)) $cats[$c['nombre']] = $c['id'];
+$admin = mysqli_fetch_assoc(mysqli_query($conn, "SELECT id_usr FROM usuario WHERE tip_usu = 1 LIMIT 1"));
 
 $articulos = [
     ['Qué es la Inteligencia Artificial Generativa y cómo está cambiando todo',
@@ -72,15 +69,14 @@ El gadget del año: Las gafas de realidad mixta que combinan trabajo y entreteni
 
 echo "<pre>";
 foreach($articulos as $art) {
-    $cat_id  = $cats[$art[2]] ?? 1;
-    $autor_id = $admin['id'];
+    $autor_id = $admin['id_usr'];
     $t = mysqli_real_escape_string($conn, $art[0]);
     $c = mysqli_real_escape_string($conn, $art[1]);
     $f = $art[3];
     $v = $art[4];
     
-    $q = "INSERT INTO publicaciones (titulo, contenido, categoria_id, autor_id, fecha_publicacion, visible_para)
-          VALUES ('$t', '$c', '$cat_id', '$autor_id', '$f', '$v')";
+    $q = "INSERT INTO blog (titulo, `desc`, tags, estado, id_autor, fecha_publicacion, visible_para)
+          VALUES ('$t', '$c', '" . mysqli_real_escape_string($conn, $art[2]) . "', 'publicada', '$autor_id', '$f', '$v')";
     
     if (mysqli_query($conn, $q)) {
         echo "✅ Artículo creado: " . $art[0] . "\n";

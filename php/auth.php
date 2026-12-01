@@ -27,9 +27,9 @@ function isAdmin() {
 }
 
 function tieneAcceso($nivel) {
+    if ($nivel === 'todos') return true;
     if (!isLoggedIn()) return false;
     $suscripcion = $_SESSION['suscripcion'] ?? 'ninguna';
-    if ($nivel === 'todos') return true;
     if ($nivel === 'basica') return in_array($suscripcion, ['basica', 'premium']);
     if ($nivel === 'premium') return $suscripcion === 'premium';
     return false;

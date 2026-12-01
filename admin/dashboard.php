@@ -8,20 +8,24 @@ define('BASE_URL', '../');
 requireAdmin();
 
 // Estadísticas
-$total_usuarios   = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM usuarios WHERE rol='visor'"))[0];
-$total_pubs       = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM publicaciones"))[0];
+$total_usuarios   = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM usuario"))[0];
+$total_pubs       = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM blog"))[0];
 $total_subs       = mysqli_fetch_row(mysqli_query($conn, "SELECT COUNT(*) FROM suscripciones WHERE estado='completado'"))[0];
 $ingresos_res     = mysqli_fetch_assoc(mysqli_query($conn, "SELECT SUM(monto) AS total FROM suscripciones WHERE estado='completado'"));
 $ingresos_total   = $ingresos_res['total'] ?? 0;
 
 // Publicaciones recientes
-$pubs_recientes = mysqli_query($conn, "SELECT p.id, p.titulo, c.nombre AS categoria, p.fecha_publicacion, p.visible_para
-    FROM publicaciones p JOIN categorias c ON c.id=p.categoria_id
-    ORDER BY p.creado_en DESC LIMIT 5");
+$pubs_recientes = mysqli_query($conn, "SELECT b.id_blog AS id, b.titulo,
+        COALESCE(NULLIF(b.tags, ''), 'General') AS categoria,
+        b.fecha_publicacion, b.visible_para
+    FROM blog b
+    ORDER BY b.fecha_publicacion DESC LIMIT 5");
 
 // Suscripciones recientes
-$subs_recientes = mysqli_query($conn, "SELECT s.*, u.nombre, u.correo, pl.nombre AS plan
-    FROM suscripciones s JOIN usuarios u ON u.id=s.usuario_id JOIN planes pl ON pl.id=s.plan_id
+$subs_recientes = mysqli_query($conn, "SELECT s.*, u.nom_usr AS nombre, u.mail AS correo, pl.nombre AS plan
+    FROM suscripciones s
+    JOIN usuario u ON u.id_usr = s.usuario_id
+    JOIN planes pl ON pl.id = s.plan_id
     ORDER BY s.fecha_inicio DESC LIMIT 5");
 
 $active_page = 'dashboard';

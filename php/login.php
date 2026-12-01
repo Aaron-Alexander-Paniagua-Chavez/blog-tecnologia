@@ -30,10 +30,10 @@ if ($result && mysqli_num_rows($result) > 0) {
         $_SESSION['usuario']     = $user['nom_usr'];
         $_SESSION['rol']         = ((int)$user['tip_usu'] === 1) ? 'admin' : 'visor';
 
-        $sub_q = mysqli_query($conn, "SELECT p.nombre FROM suscripciones s JOIN planes p ON s.plan_id = p.id WHERE s.usuario_id = " . (int)$user['id_usr'] . " AND s.estado = 'activa' ORDER BY s.id DESC LIMIT 1");
+        $sub_q = mysqli_query($conn, "SELECT p.nivel FROM suscripciones s JOIN planes p ON s.plan_id = p.id WHERE s.usuario_id = " . (int)$user['id_usr'] . " AND s.estado = 'completado' ORDER BY s.id DESC LIMIT 1");
         if ($sub_q && mysqli_num_rows($sub_q) > 0) {
             $sub = mysqli_fetch_assoc($sub_q);
-            $_SESSION['suscripcion'] = strtolower($sub['nombre']);
+            $_SESSION['suscripcion'] = strtolower($sub['nivel']);
         } else {
             $_SESSION['suscripcion'] = 'ninguna';
         }
