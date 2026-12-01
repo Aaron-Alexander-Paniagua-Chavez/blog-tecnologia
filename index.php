@@ -92,7 +92,9 @@ $alerta = getAlerta();
         <a class="navbar-brand" href="index.php">
             <i class="fas fa-microchip me-2"></i>Tech<span>Blog</span> MX
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false"
+                aria-label="Abrir menú de navegación">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navMenu">
@@ -958,42 +960,60 @@ switch ($page) {
                             <div class="card-body p-4">
                                 <form action="php/registro.php" method="POST">
                                     <div class="mb-3">
-                                        <label class="form-label fw-semibold">
-                                            <i class="fas fa-id-card me-1"></i>Nombre completo
+                                        <label class="form-label fw-semibold" for="reg-nombre">
+                                            <i class="fas fa-id-card me-1" aria-hidden="true"></i>Nombre completo
                                         </label>
-                                        <input type="text" name="nombre" class="form-control" 
-                                               placeholder="Tu nombre" required>
+                                        <input type="text" id="reg-nombre" name="nombre" class="form-control"
+                                               placeholder="Tu nombre" required autocomplete="name"
+                                               aria-required="true">
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label fw-semibold">
-                                            <i class="fas fa-envelope me-1"></i>Correo electrónico
+                                        <label class="form-label fw-semibold" for="reg-correo">
+                                            <i class="fas fa-envelope me-1" aria-hidden="true"></i>Correo electrónico
                                         </label>
-                                        <input type="email" name="correo" class="form-control" 
-                                               placeholder="tu@correo.com" required>
+                                        <input type="email" id="reg-correo" name="correo" class="form-control"
+                                               placeholder="tu@correo.com" required autocomplete="email"
+                                               aria-required="true" aria-describedby="reg-correo-ayuda">
+                                        <div id="reg-correo-ayuda" class="form-text">
+                                            Lo usarás para iniciar sesión.
+                                        </div>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label fw-semibold">
-                                            <i class="fas fa-at me-1"></i>Nombre de usuario
+                                        <label class="form-label fw-semibold" for="reg-password">
+                                            <i class="fas fa-lock me-1" aria-hidden="true"></i>Contraseña
                                         </label>
-                                        <input type="text" name="usuario" class="form-control" 
-                                               placeholder="@usuario" required>
+                                        <input type="password" id="reg-password" name="contrasena" class="form-control"
+                                               placeholder="Mínimo 6 caracteres" required minlength="6"
+                                               autocomplete="new-password" aria-required="true"
+                                               aria-describedby="reg-password-ayuda">
+                                        <div id="reg-password-ayuda" class="form-text">
+                                            Mínimo 6 caracteres. No compartas tu contraseña con nadie.
+                                        </div>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label fw-semibold">
-                                            <i class="fas fa-lock me-1"></i>Contraseña
+                                        <label class="form-label fw-semibold" for="reg-confirmar">
+                                            <i class="fas fa-lock me-1" aria-hidden="true"></i>Confirmar contraseña
                                         </label>
-                                        <input type="password" name="contrasena" class="form-control" 
-                                               placeholder="Mínimo 6 caracteres" required minlength="6">
+                                        <input type="password" id="reg-confirmar" name="confirmar" class="form-control"
+                                               placeholder="Repite tu contraseña" required minlength="6"
+                                               autocomplete="new-password" aria-required="true">
                                     </div>
-                                    <div class="mb-4">
-                                        <label class="form-label fw-semibold">
-                                            <i class="fas fa-lock me-1"></i>Confirmar contraseña
-                                        </label>
-                                        <input type="password" name="confirmar" class="form-control" 
-                                               placeholder="Repite tu contraseña" required>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-4">
+                                        <div class="form-check mb-0">
+                                            <input class="form-check-input" type="checkbox" value="1"
+                                                   id="reg-acepta" name="acepta_terminos" required>
+                                            <label class="form-check-label" for="reg-acepta">
+                                                Acepto los
+                                            </label>
+                                        </div>
+                                        <button type="button" class="btn btn-link p-0 align-baseline"
+                                                data-bs-toggle="modal" data-bs-target="#modalTerminos"
+                                                aria-haspopup="dialog">
+                                            términos y condiciones
+                                        </button>
                                     </div>
                                     <button type="submit" class="btn btn-info w-100 py-2">
-                                        <i class="fas fa-user-plus me-2"></i>Registrarse
+                                        <i class="fas fa-user-plus me-2" aria-hidden="true"></i>Registrarse
                                     </button>
                                 </form>
                                 <hr>
@@ -1004,6 +1024,63 @@ switch ($page) {
                                 </div>
                             </div>
                         </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal de términos y condiciones -->
+        <div class="modal fade" id="modalTerminos" tabindex="-1"
+             aria-labelledby="modalTerminosTitulo" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-scrollable modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="modalTerminosTitulo">
+                            <i class="fas fa-file-contract me-2" aria-hidden="true"></i>
+                            Términos y condiciones
+                        </h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                aria-label="Cerrar"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-3">
+                            Al crear una cuenta en TechBlog MX aceptas las siguientes condiciones:
+                        </p>
+                        <ol class="ps-3">
+                            <li class="mb-2">
+                                <strong>Uso de tus datos.</strong>
+                                Solo pedimos tu nombre y correo electrónico para crear y proteger tu cuenta.
+                                No vendemos ni compartimos tu información con terceros.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Contraseña.</strong>
+                                Tu contraseña se guarda cifrada. No la compartas con nadie; tú eres
+                                responsable del uso de tu cuenta.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Contenido.</strong>
+                                Los comentarios y publicaciones deben ser respetuosos y originales.
+                                No se permite contenido ofensivo, spam ni material con derechos de autor.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Uso educativo.</strong>
+                                TechBlog MX es un proyecto escolar. La información publicada es con fines
+                                educativos y no sustituye asesoría profesional.
+                            </li>
+                            <li class="mb-2">
+                                <strong>Cambios.</strong>
+                                Podemos actualizar estos términos para mejorar el servicio. Los cambios
+                                se avisarán en esta misma página.
+                            </li>
+                        </ol>
+                        <p class="mb-0 small opacity-75">
+                            Si no estás de acuerdo con estas condiciones, no crees una cuenta.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-info" data-bs-dismiss="modal">
+                            Entendido
+                        </button>
                     </div>
                 </div>
             </div>
@@ -1057,9 +1134,9 @@ switch ($page) {
                     <li><a href="index.php?page=membresias">Plan Premium — $99 MXN/mes</a></li>
                 </ul>
                 <div class="mt-3 d-flex gap-3">
-                    <a href="#" class="text-info"><i class="fab fa-twitter fa-lg"></i></a>
-                    <a href="#" class="text-info"><i class="fab fa-instagram fa-lg"></i></a>
-                    <a href="#" class="text-info"><i class="fab fa-youtube fa-lg"></i></a>
+                    <a href="#" class="text-info" aria-label="Twitter de TechBlog MX"><i class="fab fa-twitter fa-lg" aria-hidden="true"></i></a>
+                    <a href="#" class="text-info" aria-label="Instagram de TechBlog MX"><i class="fab fa-instagram fa-lg" aria-hidden="true"></i></a>
+                    <a href="#" class="text-info" aria-label="YouTube de TechBlog MX"><i class="fab fa-youtube fa-lg" aria-hidden="true"></i></a>
                 </div>
             </div>
         </div>

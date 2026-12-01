@@ -1,33 +1,61 @@
 ﻿<?php
 include 'conexion.php';
 
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    header('location: ../index.php?page=registro');
+    exit;
+}
+
 $nombre_completo = trim($_POST['nombre_completo'] ?? ($_POST['nombre'] ?? ''));
 $correo          = trim($_POST['correo'] ?? '');
 $contrasena      = $_POST['contrasena'] ?? '';
+$confirmar       = $_POST['confirmar'] ?? '';
+$acepta          = $_POST['acepta_terminos'] ?? '';
 
-if (empty($nombre_completo) || empty($correo) || empty($contrasena)) {
-    echo '<script>alert("Completa todos los campos"); window.location = "../index.php?page=registro";</script>';
-    exit();
+if ($nombre_completo === '' || $correo === '' || $contrasena === '' || $confirmar === '' || $acepta === '') {
+    header('location: ../index.php?page=registro&error=campos_vacios');
+    exit;
 }
 
-$correo_safe = mysqli_real_escape_string($conn, $correo);
-$verificar_correo = mysqli_query($conn, "SELECT id_usr FROM usuario WHERE mail='$correo_safe'");
-if ($verificar_correo && mysqli_num_rows($verificar_correo) > 0) {
-    echo '<script>alert("Este correo ya está registrado"); window.location = "../index.php?page=registro";</script>';
-    exit();
+if (!filter_var($correo, FILTER_VALIDATE_EMAIL)) {
+    header('location: ../index.php?page=registro&error=correo_invalido');
+    exit;
 }
 
-$hash_bcrypt = password_hash($contrasena, PASSWORD_BCRYPT);
-$stmt = $conn->prepare("INSERT INTO usuario (nom_usr, mail, pass, tip_usu) VALUES (?, ?, ?, 2)");
-if ($stmt) {
-    $stmt->bind_param("sss", $nombre_completo, $correo, $hash_bcrypt);
-    if ($stmt->execute()) {
+if (strlen($contrasena) < 6) {
+    header('location: ../index.php?page=registro&error=password_corta');
+    exit;
+}
+
+if ($contrasena !== $confirmar) {
+    header('location: ../index.php?page=registro&error=password_no_coincide');
+    exit;
+}
+
+try {
+    $stmt = $conn->prepare("SELECT id_usr FROM usuario WHERE mail = ? LIMIT 1");
+    $stmt->bind_param("s", $correo);
+    $stmt->execute();
+    $stmt->store_result();
+
+    if ($stmt->num_rows > 0) {
         $stmt->close();
-        echo '<script>alert("Usuario registrado exitosamente!"); window.location = "../index.php?page=login";</script>';
-        exit();
+        header('location: ../index.php?page=registro&error=correo_duplicado');
+        exit;
     }
     $stmt->close();
+
+    $hash_bcrypt = password_hash($contrasena, PASSWORD_BCRYPT);
+
+    $stmt = $conn->prepare("INSERT INTO usuario (nom_usr, mail, pass, tip_usu) VALUES (?, ?, ?, 2)");
+    $stmt->bind_param("sss", $nombre_completo, $correo, $hash_bcrypt);
+    $stmt->execute();
+    $stmt->close();
+} catch (Throwable $e) {
+    header('location: ../index.php?page=registro&error=error_db');
+    exit;
 }
 
-echo '<script>alert("Error al registrar usuario: ' . mysqli_error($conn) . '"); window.location = "../index.php?page=registro";</script>';
+header('location: ../index.php?page=login&exito=registro_ok');
+exit;
 ?>
